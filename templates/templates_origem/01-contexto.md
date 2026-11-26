@@ -5,23 +5,30 @@ Marco M1. Copiem para `entregas/01-contexto.md`.
 ## 1. Introdução e contexto
 
 Em um parágrafo: o que é o Tech Trivia e qual o objetivo deste banco:
-    Tech Trivia é o nome de um jogo de quiz que testa o conhecimento dos participantes na área de tecnologia, envolvendo história, resolução de problemas, conhecimentos gerais e depuração. Esse banco gera uma trivia sobre conhecimentos da área tech, tendo como objetivo final armazenar e gerenciar as perguntas para que o participante analise o código exibido e selecione a alternativa correta que representa a saída ou o erro que está proposto no código, além de gerenciar a pontuação para manter o ranking das partidas.
+    O CodeQuest é o Tech Trivia da nossa equipe: um quiz online de perguntas sobre tecnologia e programação, em que o jogador informa um nome, responde às perguntas escolhendo uma entre quatro alternativas e, no fim, vê sua pontuação e o ranking. O objetivo deste banco é guardar as perguntas e suas alternativas, registrar cada partida com o nome do jogador e os pontos feitos, e guardar o resultado de cada pergunta respondida na partida.
 
 Escopo. Listem só o que o banco faz e o que fica de fora.
 
-|         O banco faz                          |                         O banco não faz                                          |
-| :---                                         | :---                                                                             |
-| Capta os dados básicos dos jogadores por partida | Não tem opção de nível de dificuldade no menu (as perguntas vêm misturadas)      |
-| Mostra ranking das melhores pontuações       | O cadastro dos jogadores é exclusivamente por partida, não contém contas salvas  |
-| Cada questão possui sua pontuação por nível  | Não faz controle de tempo limite para responder cada questão                     |
-| A cada questão certa a pontuação é somada    | Não gera trechos de código ou erros sozinhos (o desenvolvedor é quem escreve)    |
-| Cada partida pode ter apenas 3 erros         | Não possui interface gráfica própria (as consultas são consumidas pela Web)      |
+## O banco faz
+- Guarda as perguntas, cada uma com enunciado e o valor em pontos.
+- Guarda as alternativas de cada pergunta e marca qual é a correta.
+- Registra cada partida com o nome do jogador e o total de pontos feitos.
+- Guarda, para cada partida, os pontos obtidos em cada pergunta respondida
+- Fornece os dados do ranking das maiores pontuações.
+
+## O banco não faz
+- Não guarda senha, sessão nem conta de usuário: o nome vale só para a partida.
+- Não separa as perguntas por categoria, nível de dificuldade ou idioma.
+- Não guarda fonte ou referência das perguntas.
+- Não controla tempo de resposta nem limite de erros.
+- Não gera perguntas sozinho e não tem tela própria: as telas ficam no aplicativo de Web.
+
 
 Usuários. Quem usa o sistema e o que cada um faz com os dados. Não criem tabela de usuário se nenhum requisito pedir cadastro, senha ou sessão.
 
 | Usuário |      O que faz?    |
 | :---    | :---               |
-| Nome (Jogador) | Escolhe um nickname temporário, responde ao quiz de códigos e vai para o ranking |
+| Jogador | Informa um nome, responde às perguntas escolhendo uma alternativa, recebe a pontuação da partida e consulta o ranking. |
 
 | Quem cadastra perguntas  | O que faz? |
 | :---                     | :---       |
@@ -29,9 +36,9 @@ Usuários. Quem usa o sistema e o que cada um faz com os dados. Não criem tabel
 
 ## 2. Minimundo
 
-"Somos uma comunidade de desenvolvedores e queremos um gerador de trivia interativo focado em depuração de código para testar programadores. O sistema deverá pedir obrigatoriamente o nome (*nickname*) do jogador que irá iniciar a partida e, já na tela de início, deve aparecer um botão para ver o ranking dos jogadores com as melhores pontuações. Cada partida inicia imediatamente após o jogador escolher seu nome e clicar em iniciar. As questões são baseadas em linhas de código com falhas, e o jogador deve escolher a opção que representa o erro contido no código ou a saída que o código deverá imprimir. As questões vão de A até D, sendo exatamente quatro alternativas por pergunta, onde exatamente uma é a correta. No futuro, queremos a flexibilidade de ter cinco alternativas, ou só duas, sem mexer na estrutura da ficha da pergunta.
+"Somos uma comunidade de desenvolvedores e queremos um quiz online sobre tecnologia e programação. Cada pergunta tem um enunciado, que é obrigatório, e vale uma quantidade de pontos para quem acertar. Cada pergunta tem alternativas, cada uma com o seu texto, e exatamente uma delas é a correta. Hoje cada pergunta tem quatro alternativas, mas no futuro queremos ter mais ou menos alternativas sem mudar a ficha da pergunta.
 
-Cada questão possui uma pontuação específica associada a exatamente um nível de dificuldade, escolhido em um conjunto fixo: fácil vale exatamente 1 ponto, médio vale exatamente 2 pontos e difícil vale exatamente 3 pontos. Cada questão pertence a uma única categoria (linguagem de programação, como Python ou JavaScript) e não existem duas categorias com o mesmo nome. Toda questão deve registrar o idioma em que foi escrita vindo de um conjunto controlado (como pt ou en) com código e descrição. Cada questão cita uma única fonte/publicador de referência de onde o trecho de código foi adaptado (como uma documentação técnica ou livro), contendo título e URL que não se repete. O jogador acumula pontos a cada acerto, mas cada partida pode ter apenas 3 erros, sendo encerrada imediatamente pelo sistema ao atingir esse limite e salvando o nome e os pontos do jogador no histórico."
+Para jogar, a pessoa precisa informar obrigatoriamente um nome. Cada partida guarda o nome de quem jogou e o total de pontos que fez. Na partida, o jogador responde a todas as perguntas do quiz, e para cada pergunta respondida fica registrado quantos pontos ele ganhou: o valor da pergunta se acertou, ou zero se errou. Uma mesma pergunta não é registrada duas vezes na mesma partida. Ao final, o sistema mostra a pontuação do jogador e o ranking, com as maiores pontuações primeiro. Em caso de empate, aparece antes quem jogou primeiro."
 
 ## 3. Requisitos e regras de negócio
 
@@ -39,21 +46,18 @@ Cada RD01–RD10 e cada RA01–RA05 entra numa linha. Não deixem código de for
 
 | Código | Texto do requisito | Tipo |
 | :--- | :--- | :--- |
-| **RD01** | Toda partida exige a inserção obrigatória de um *nickname* identificador para o jogador. | regra de negócio |
-| **RD02** | O *nickname* do jogador e sua respectiva pontuação final são armazenados de forma única por partida para compor o ranking. | regra de negócio |
-| **RD03** | Toda pergunta possui um trecho de código com erro, enunciado e explicação de gabarito obrigatórios. | regra de negócio |
-| **RD04** | Cada pergunta pertence a exatamente uma categoria de tecnologia. Não há duas categorias com o mesmo nome. | regra de negócio |
-| **RD05** | Cada questão possui exatamente um nível de dificuldade associado, pertencente a um conjunto fixo (Fácil, Médio, Difícil). | regra de negócio |
-| **RD06** | Toda questão possui alternativas identificadas por letras (A até D). A mesma letra não se repete na mesma questão. | regra de negócio |
-| **RD07** | Exatamente uma única alternativa de cada questão é marcada como a resposta correta (gabarito). | regra de negócio |
-| **RD08** | Cada questão cita uma única fonte/publicador de referência para o trecho de código, e a URL é única. | regra de negócio |
-| **RD09** | O idioma de cada pergunta deve vir de um conjunto controlado contendo código e descrição. | regra de negócio |
-| **RD10** | Controlar o limite de erros da partida e encerrá-la imediatamente ao atingir o 3º erro cometido. | regra de negócio |
-| **RA01** | Listar as categorias em ordem alfabética, com a quantidade de perguntas. | funcional |
-| **RA02** | Sortear uma pergunta de qualquer categoria ou de uma categoria escolhida para iniciar a partida. | funcional |
-| **RA03** | Exibir título, enunciado, trecho de código e as alternativas de A até D de uma pergunta. | funcional |
-| **RA04** | Exibir a explicação do erro e a fonte completa (título, publicador, URL e idioma) após a resposta. | funcional |
-| **RA05** | Listar o ranking ordenado com as maiores pontuações e *nicknames* registrados na plataforma. | funcional |
+| **RD01** | Toda pergunta tem enunciado obrigatório e um valor em pontos. | regra de negócio |
+| **RD02** | Toda alternativa pertence a exatamente uma pergunta, e uma pergunta tem várias alternativas. | regra de negócio |
+| **RD03** | Toda alternativa tem um texto e indica se é a correta ou não. | regra de negócio |
+| **RD04** | Cada pergunta tem exatamente uma alternativa correta. | regra de negócio |
+| **RD05** | O banco aceita, no futuro, mais ou menos de quatro alternativas por pergunta sem mudar a estrutura da pergunta. | funcional |
+| **RD06** | Toda partida exige o nome do jogador (até 50 caracteres) e guarda o total de pontos feitos. | regra de negócio |
+| **RD07** | Para cada pergunta respondida numa partida, fica registrado quantos pontos o jogador ganhou: o valor da pergunta se acertou, zero se errou. | regra de negócio |
+| **RD08** | A mesma pergunta não é registrada duas vezes na mesma partida. | regra de negócio |
+| **RA01** | Listar as perguntas com as suas alternativas, para montar o quiz. | funcional |
+| **RA02** | Dada a pergunta e a alternativa escolhida, dizer se o jogador acertou. | funcional |
+| **RA03** | Registrar a partida com o nome do jogador, os pontos feitos e os pontos de cada pergunta. | funcional |
+| **RA04** | Listar o ranking com as 10 maiores pontuações e o nome dos jogadores, com o empate decidido por quem jogou primeiro. | funcional |
+| **RA05** | Informar o total de pontos possível no quiz, que é a soma dos valores das perguntas. | funcional |
 | **RNF01** | O SGBD é PostgreSQL. | não funcional |
-| **RNF02** | Integridade: *nickname* do jogador obrigatório, nome de categoria único, URL de fonte única, trechos da pergunta obrigatórios e chaves estrangeiras preenchidas. | não funcional |
-| **RNF03** | O banco aceita, no futuro, mais ou menos de quatro alternativas sem refazer a estrutura da pergunta. | não funcional |
+| **RNF02** | Integridade: nome do jogador e enunciado da pergunta obrigatórios, indicação de correta obrigatória em toda alternativa, chaves estrangeiras preenchidas e uma única linha por pergunta em cada partida. | não funcional |

@@ -7,10 +7,10 @@ Identifiquem uma vez, neste arquivo copiado para o repositório:
 
 | Campo       | Preenchimento |
 | ----------- | ------------- |
-| Equipe      |               |
-| Integrantes |               |
-| Repositório |               |
-| Data        |               |
+| Equipe      |   5            |
+| Integrantes |Gabriel Venancio, Gustavo de Oliveira Andrade, Isabelle Boato de Souza             |
+| Repositório | https://github.com/Gabs4256/CodeQuest-Quiz_Online          |
+| Data        |  11/09/2026             |
 
 
 ## Regras
