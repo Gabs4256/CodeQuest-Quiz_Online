@@ -8,11 +8,14 @@ O desenho parte do modelo conceitual e mostra tabelas, colunas, chave primária 
 
 | Relacionamento no DER | Cardinalidade | Vira | Onde fica a FK ou a tabela associativa |
 | --- | --- | --- | --- |
-| Jogador joga Partidas | 1:1 | FK com restrição UNIQUE | `Partidas.cod_jogador` referencia `Jogador.Codigo` e é UNIQUE |
+| Pergunta possui Alternativa | 1:N | FK no lado N | `resposta.cod_pergunta` referencia `pergunta.codigo` |
+| Partida responde Pergunta | N:N | Tabela associativa | `ranking`, com `ranking.cod_partida` referenciando `partida.codigo` e `ranking.cod_pergunta` referenciando `pergunta.codigo` |
 
 N:N vira tabela associativa. 1:N vira chave estrangeira no lado N.
 
-No relacionamento 1:1, cada jogador está ligado a uma única partida, e cada partida pertence a um único jogador. A chave estrangeira fica em `Partidas`, conforme o DER, e recebe a restrição `UNIQUE` para impedir que o mesmo jogador apareça em mais de uma partida. Não há relacionamento N:N, então não existe tabela associativa.
+As entidades do conceitual viram as tabelas `pergunta`, `resposta` (a entidade Alternativa) e `partida`. O relacionamento "possui" é 1:N, então a chave estrangeira fica no lado N: cada linha de `resposta` guarda `cod_pergunta`, e a pergunta não guarda lista de alternativas. Por isso uma pergunta pode ganhar ou perder alternativas sem mudar a estrutura de `pergunta` (RD05).
+
+O relacionamento "responde" é N:N, então vira a tabela associativa `ranking`, com uma FK para cada lado. O atributo `pontos`, que era do relacionamento, vira coluna de `ranking`. O par `(cod_partida, cod_pergunta)` recebe `UNIQUE`, para que a mesma pergunta não seja registrada duas vezes na mesma partida (RD08).
 
 ### Normalização
 
@@ -20,37 +23,58 @@ Dependências no formato `determinante → dependente`, com o requisito que sust
 
 | ID | Dependência | Requisito |
 | --- | --- | --- |
-| DF1 | `Jogador.Codigo → nome` | Cada jogador é identificado por um código e tem um nome. |
-| DF2 | `Partidas.Codigo → cod_jogador, pontos, total, data` | Cada partida tem um código e registra quem jogou, quantos pontos fez, o total possível e quando ocorreu. |
-| DF3 | `Partidas.cod_jogador → Codigo, pontos, total, data` | Como a relação é 1:1, cada jogador tem uma única partida, então `cod_jogador` também identifica a partida (chave candidata). |
+| DF1 | `pergunta.codigo → enunciado, pontuacao` | RD01: cada pergunta tem um enunciado e um valor em pontos. |
+| DF2 | `resposta.codigo → cod_pergunta, texto, correta` | RD02 e RD03: cada alternativa pertence a uma pergunta, tem um texto e diz se é a correta. |
+| DF3 | `partida.codigo → nome, ponto` | RD06: cada partida guarda o nome do jogador e o total de pontos feitos. |
+| DF4 | `ranking.codigo → cod_partida, cod_pergunta, pontos` | RD07: cada registro guarda a partida, a pergunta e os pontos ganhos nela. |
+| DF5 | `ranking.(cod_partida, cod_pergunta) → codigo, pontos` | RD07 e RD08: cada pergunta aparece uma vez por partida, então o par é chave candidata e determina os pontos. |
 
 | Forma | Por que o esquema atende | Tabela em que isso aparece |
 | --- | --- | --- |
-| 1FN | Todos os valores são atômicos: `nome` guarda um só nome, `data` guarda um só instante, `pontos` e `total` guardam um só número. Não há grupo multivalorado. | `Jogador` e `Partidas` |
-| 2FN | As duas tabelas têm chave primária simples (`Codigo`), sem chave composta. Sem chave composta, não existe dependência parcial. | `Jogador` e `Partidas` |
-| 3FN | Em `Jogador`, o único atributo não chave é `nome`. Em `Partidas`, `pontos`, `total` e `data` dependem só da chave (`Codigo`, ou `cod_jogador`, que é chave candidata por ser UNIQUE), e nenhum deles determina outro. O dado do jogador (`nome`) está em `Jogador`, e `Partidas` guarda só a FK. Não há dependência transitiva. | `Jogador` e `Partidas` |
+| 1FN | Todos os valores são atômicos: `enunciado` e `texto` guardam um só texto, `correta` um só valor lógico, `nome` um só nome, `ponto`, `pontuacao` e `pontos` um só número. As alternativas não ficam numa lista nem em colunas fixas dentro da pergunta: cada uma é uma linha de `resposta`. | `pergunta`, `resposta`, `partida` e `ranking` |
+| 2FN | As chaves primárias são simples (`codigo`) nas quatro tabelas, então não há dependência parcial da PK. Em `ranking` existe a chave candidata composta `(cod_partida, cod_pergunta)`, e o único atributo não chave, `pontos`, depende do par inteiro: o mesmo jogador ganha pontos diferentes em perguntas diferentes, e a mesma pergunta dá pontos diferentes em partidas diferentes. Não há dependência parcial. | `ranking` |
+| 3FN | Nenhum atributo não chave determina outro. Em `resposta`, `texto` e `correta` dependem só da alternativa, e os dados da pergunta ficam em `pergunta`, com `resposta` guardando só a FK. Em `ranking`, os dados da partida e da pergunta ficam nas suas tabelas, e `ranking` guarda só as FKs e os pontos. Não há dependência transitiva. | `resposta` e `ranking` |
 
 Se alguma forma falhar: o que mudou neste dicionário.
 
-Nenhuma forma falhou, então não houve mudança neste dicionário.
+Nenhuma forma falhou, então não houve mudança neste dicionário. Uma observação: `partida.ponto` é a soma de `ranking.pontos` daquela partida. É um valor calculado e guardado de propósito, para o ranking ser lido direto da tabela `partida`. Não é dependência transitiva dentro de `partida`, mas é uma redundância que o aplicativo mantém igual à soma ao gravar a partida.
 
 ## 6. Dicionário de dados
 
 Repitam o bloco para cada tabela. A descrição diz o que a coluna guarda, em uma linha.
 
-### Tabela: Jogador
+### Tabela: pergunta
 
 | Coluna | Tipo e tamanho | Nulo | Restrição | Descrição |
 | --- | --- | --- | --- | --- |
-| Codigo | int | NOT NULL | PK | Identificador único do jogador. |
-| nome | varchar(50) | NOT NULL | — | Nome do jogador. |
+| codigo | serial | NOT NULL | PK | Identificador da pergunta. |
+| enunciado | varchar(255) | NOT NULL | — | Texto da pergunta exibido ao jogador. |
+| pontuacao | integer | NULL | — | Pontos que a pergunta vale para quem acertar. |
 
-### Tabela: Partidas
+### Tabela: resposta
 
 | Coluna | Tipo e tamanho | Nulo | Restrição | Descrição |
 | --- | --- | --- | --- | --- |
-| Codigo | int | NOT NULL | PK | Identificador único da partida. |
-| cod_jogador | int | NOT NULL | FK → Jogador.Codigo, UNIQUE | Jogador que disputou a partida (um por partida, e uma partida por jogador). |
-| pontos | int | NOT NULL | CHECK (pontos >= 0 AND pontos <= total) | Pontos feitos pelo jogador na partida. |
-| total | int | NOT NULL | CHECK (total > 0) | Total de pontos possíveis na partida. |
-| data | datetime | NOT NULL | DEFAULT CURRENT_TIMESTAMP | Data e hora em que a partida foi jogada. |
+| codigo | serial | NOT NULL | PK | Identificador da alternativa. |
+| cod_pergunta | integer | NOT NULL | FK → pergunta.codigo | Pergunta a que a alternativa pertence. |
+| texto | varchar(255) | NULL | — | Texto da alternativa exibido ao jogador. |
+| correta | boolean | NOT NULL | — | Indica se a alternativa é a resposta certa da pergunta. |
+
+### Tabela: partida
+
+| Coluna | Tipo e tamanho | Nulo | Restrição | Descrição |
+| --- | --- | --- | --- | --- |
+| codigo | serial | NOT NULL | PK | Identificador da partida. |
+| nome | varchar(50) | NOT NULL | — | Nome informado pelo jogador ao iniciar a partida. |
+| ponto | integer | NULL | — | Total de pontos feitos pelo jogador na partida. |
+
+### Tabela: ranking
+
+| Coluna | Tipo e tamanho | Nulo | Restrição | Descrição |
+| --- | --- | --- | --- | --- |
+| codigo | serial | NOT NULL | PK | Identificador do registro. |
+| cod_partida | integer | NOT NULL | FK → partida.codigo; UNIQUE (cod_partida, cod_pergunta) | Partida em que a pergunta foi respondida. |
+| cod_pergunta | integer | NOT NULL | FK → pergunta.codigo; UNIQUE (cod_partida, cod_pergunta) | Pergunta respondida na partida. |
+| pontos | integer | NOT NULL | — | Pontos ganhos na pergunta: o valor dela se acertou, 0 se errou. |
+
+---
